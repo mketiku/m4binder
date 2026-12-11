@@ -21,7 +21,6 @@ import sys
 import subprocess
 
 from mutagen.easyid3 import EasyID3
-from mutagen.mp3 import MP3
 from mutagen.id3 import ID3, APIC
 
 try:
@@ -73,15 +72,21 @@ def extract_embedded_cover_art(mp3_path):
     If found, saves it to a file (next to the MP3) and returns the file path.
     Otherwise returns None.
     """
-    # Load MP3 with ID3 tags
-    audio = MP3(mp3_path, ID3=ID3)
-    if not audio.tags:
+    # Use ID3() to read only the tag, avoiding MP3 audio-stream parsing
+    # which fails on files with non-standard MPEG framing (e.g. large
+    # 0xFF padding runs after the ID3v2 tag).
+    try:
+        audio = ID3(mp3_path)
+    except Exception:
+        return None
+
+    if not audio.keys():
         return None
 
     # Look for APIC (attached picture) frames
-    for tag_key in audio.tags.keys():
+    for tag_key in audio.keys():
         if tag_key.startswith("APIC"):
-            apic_frame = audio.tags[tag_key]
+            apic_frame = audio[tag_key]
             if isinstance(apic_frame, APIC):
                 # Determine a file extension based on MIME type (jpg, png, etc.)
                 mime_lower = apic_frame.mime.lower()
@@ -220,7 +225,7 @@ def parallel_encode_mp3s_to_m4a(input_folder, output_folder, max_workers=None):
                 print(f"Error encoding {out_file}: {e}")
 
     # Return sorted list of .m4a files
-    return sorted(results)
+    return sorted(results), mp3_files
 
 def convert_mp3_chapters_to_m4b(input_folder, output_file, book_metadata=None):
     """
@@ -230,12 +235,12 @@ def convert_mp3_chapters_to_m4b(input_folder, output_file, book_metadata=None):
       3) Create concat list
       4) Use ffmpeg to produce final M4B
     """
-    m4a_files = parallel_encode_mp3s_to_m4a(input_folder, input_folder)
+    m4a_files, mp3_files = parallel_encode_mp3s_to_m4a(input_folder, input_folder)
 
     metadata_file = os.path.join(input_folder, "chapters.ffmetadata")
     list_file = os.path.join(input_folder, "concat_list.txt")
 
-    create_ffmetadata(m4a_files, metadata_file, book_metadata=book_metadata)
+    create_ffmetadata(mp3_files, metadata_file, book_metadata=book_metadata)
     create_concat_list(m4a_files, list_file)
 
     # 1) Declare the first two inputs (concat list + ffmetadata)
