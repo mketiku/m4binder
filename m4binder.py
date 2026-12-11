@@ -392,17 +392,26 @@ def fetch_metadata_openlibrary(title=None, author=None, input_folder=None):
         return None
     work = ol.Work.get(work_result.identifiers['olid'][0])
 
+
+    cover_url = None
+    cover_path = None 
+
+    print(work)
+
     # Covers are downloaded (with redirect following) using this format:
     # https://covers.openlibrary.org/b/id/{cover_id}-L.jpg
-    cover_id = work.covers[0] if len(work.covers) > 0 else None
-    cover_url = f"https://covers.openlibrary.org/b/id/{cover_id}-L.jpg" if cover_id else None
-    # Fetch the cover image
-    if cover_url:
-        cover_resp = requests.get(cover_url, allow_redirects=True)
-        cover_path = f"{input_folder}/{cover_id}-cover.jpg"
-        with open(cover_path, 'wb') as f:
-            f.write(cover_resp.content)
-        print(f"[INFO] Saved cover image to {cover_path}")
+    if (hasattr(work, 'covers')):
+        cover_id = work.covers[0] if len(work.covers) > 0 else None
+        cover_url = f"https://covers.openlibrary.org/b/id/{cover_id}-L.jpg" if cover_id else None
+        # Fetch the cover image
+        if cover_url:
+            cover_resp = requests.get(cover_url, allow_redirects=True)
+            cover_path = f"{input_folder}/{cover_id}-cover.jpg"
+            with open(cover_path, 'wb') as f:
+                f.write(cover_resp.content)
+            print(f"[INFO] Saved cover image to {cover_path}")    
+    else:
+        print("[INFO] Failed to find a cover image")    
     return {
         "title": work_result.title,
         "authors": [auth['name'] for auth in work_result.authors],
