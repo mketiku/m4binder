@@ -5,7 +5,7 @@ optional cover art, and progress bars. Convert one book or a collection.
 
 ## Install
 
-You need Python 3.9+ and FFmpeg **including ffprobe** on your terminal's PATH.
+You need Python 3.10+ and FFmpeg **including ffprobe** on your terminal's PATH.
 
 - Windows: install Python from https://www.python.org/downloads/ and enable its
   PATH option. Get a Windows FFmpeg build via https://ffmpeg.org/download.html,
